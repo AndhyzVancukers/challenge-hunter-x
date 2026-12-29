@@ -79,7 +79,8 @@ def main():
         print({**optional_backends(), "ocr": screenshot.ocr_backend()})
         return
     if args.cmd == "screenshot":
-        res = screenshot.solve_screenshot(args.path, store=Store(args.db))
+        with Store(args.db) as store:
+            res = screenshot.solve_screenshot(args.path, store=store)
         if res["error"]:
             print(f"OCR tidak tersedia: {res['error']}")
             return
@@ -110,7 +111,8 @@ def main():
             print(f"[{mark}] {s.method}: suku berikutnya {s.answer} "
                   f"({s.explanation})")
         return
-    _print_result(solve(args.text, store=Store(args.db)))
+    with Store(args.db) as store:
+        _print_result(solve(args.text, store=store))
 
 
 if __name__ == "__main__":

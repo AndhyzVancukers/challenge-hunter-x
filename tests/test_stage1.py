@@ -48,10 +48,10 @@ class TestStage1(unittest.TestCase):
 
     def test_store(self):
         with tempfile.TemporaryDirectory() as tmp:
-            store = Store(os.path.join(tmp, "t.db"))
-            enc = base64.b64encode(b"flag{stored}").decode()
-            solve(enc, store=store)
-            self.assertEqual(len(store.history()), 1)
+            with Store(os.path.join(tmp, "t.db")) as store:
+                enc = base64.b64encode(b"flag{stored}").decode()
+                solve(enc, store=store)
+                self.assertEqual(len(store.history()), 1)
 
 
 if __name__ == "__main__":

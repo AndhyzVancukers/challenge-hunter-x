@@ -123,18 +123,42 @@ def make_handler(store, token=None):
     return Handler
 
 
+class _Server(ThreadingHTTPServer):
+    """Server yang memiliki Store bersama semua thread request.
+    Store ditutup hanya di server_close() (setelah shutdown), tidak
+    pernah per request, agar request lain yang berjalan tidak kehilangan
+    koneksi. server_close() idempoten mengikuti Store.close()."""
+
+    chx_store = None
+
+    def server_close(self):
+        try:
+            super().server_close()
+        finally:
+            if self.chx_store is not None:
+                self.chx_store.close()
+
+
 def make_server(host=None, port=8765, db="challenge_hunter_x.db",
                 token=None, certfile=None, keyfile=None):
     """Buat server (belum serve). Default host 127.0.0.1.
 
     token None -> baca env CHX_API_TOKEN. HTTPS bila certfile diberikan.
+    Pemanggil wajib shutdown() lalu server_close(); yang terakhir juga
+    menutup Store.
     """
     if token is None:
         token = os.environ.get("CHX_API_TOKEN") or None
     if host is None:
         host = "127.0.0.1"
     store = Store(db) if db else None
-    server = ThreadingHTTPServer((host, port), make_handler(store, token))
+    try:
+        server = _Server((host, port), make_handler(store, token))
+    except BaseException:
+        if store is not None:
+            store.close()
+        raise
+    server.chx_store = store
     server.daemon_threads = True
     if certfile:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

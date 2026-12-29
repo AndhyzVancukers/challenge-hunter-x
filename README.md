@@ -31,3 +31,4 @@ BRUTAL MODE V4: Verification Engine — pola flag bukan bukti; status candidate/
 
 ## Batasan
 Eksploitasi hanya di lingkungan CTF/lab atau target berizin. Solusi tidak diklaim benar sebelum verifikasi otomatis lolos.
+V4.1 SQLite lifecycle: `Store.close()` idempoten + context manager; API menutup Store saat server_close (bukan per request), MCP/CLI/screenshot menutup setelah selesai; 91 tes unit lolos tanpa ResourceWarning (`-W error::ResourceWarning`). Detail `benchmarks/RESULTS_V4_1.md`.

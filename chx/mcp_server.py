@@ -104,9 +104,17 @@ def handle(request, store=None):
 
 
 def serve_stdio(db="challenge_hunter_x.db", stdin=None, stdout=None):
+    # Store dimiliki fungsi ini; ditutup di finally saat stdin habis,
+    # KeyboardInterrupt, atau exception apa pun.
     store = Store(db) if db else None
-    stdin = stdin or sys.stdin
-    stdout = stdout or sys.stdout
+    try:
+        _serve_loop(store, stdin or sys.stdin, stdout or sys.stdout)
+    finally:
+        if store is not None:
+            store.close()
+
+
+def _serve_loop(store, stdin, stdout):
     for line in stdin:
         line = line.strip()
         if not line:
