@@ -19,7 +19,7 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 - `chx/solvers/ecc.py` — ECC murni Python, ECDLP BSGS orde kecil, deteksi singular/anomali.
 - `chx/solvers/math_solver.py` — persamaan linear/kuadrat stdlib; SymPy/Z3 bila terpasang.
 - `chx/solvers/forensics.py` — magic bytes, metadata dasar, strings, LSB stego PNG sederhana.
-- `chx/solvers/reverse.py` — header ELF/PE, strings, arsitektur (tahap 1: inspeksi saja, tidak menjalankan binary).
+- `chx/solvers/reverse.py` — parser ELF32/ELF64 (program/section header, simbol, DT_NEEDED, mitigasi NX/PIE/RELRO/canary) + PE dasar (sections, import DLL, ASLR/NX), string mencurigakan, konstanta kripto, entropi per section. Statis saja, bukan disassembler/decompiler, binary tidak dijalankan.
 - `chx/solvers/screenshot.py` — OCR gambar soal (tesseract CLI/pytesseract bila ada; celah dilaporkan jujur bila tidak ada), ekstrak kandidat flag/kode, pipeline ke coordinator.
 - `chx/solvers/debugger.py` — jalankan kode Python di subprocess terbatas (timeout, cwd temp, env minimal; bukan sandbox keamanan, network tidak bisa dijamin mati), klasifikasi error + saran, perbaikan sederhana terverifikasi jalan ulang.
 - `chx/solvers/programming.py` — pola deret, brute force kecil terbatas, runner solusi dengan assert verifikasi.
@@ -37,4 +37,5 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 - Tahap 2 (selesai): screenshot solver (OCR backend dideteksi runtime; di mesin ini tesseract belum terpasang), debugging agent subprocess terbatas, programming solver dasar.
 - Crypto diperdalam (selesai): AES/ECC murni Python + RSA lanjutan, terverifikasi vektor NIST dan tes serangan.
 - Tahap 3 (selesai): HTTP API stdlib dengan token opsional + HTTPS bersertifikat, MCP subset minimal stdio, panduan Termux (`docs/TERMUX.md`).
-- Berikutnya: reverse engineering lebih dalam, uji lapangan.
+- Reverse engineering diperdalam (selesai): parser ELF/PE statis + mitigasi + pola string/konstanta/entropi, CLI `reverse`.
+- Berikutnya: uji lapangan soal nyata.

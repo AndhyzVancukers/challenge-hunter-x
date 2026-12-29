@@ -1,7 +1,7 @@
 import argparse
 
 from .coordinator import solve
-from .solvers import aes, debugger, ecc, programming, screenshot
+from .solvers import aes, debugger, ecc, programming, reverse, screenshot
 from .solvers.math_solver import optional_backends
 from .store import Store
 
@@ -41,6 +41,8 @@ def main():
     p.add_argument("--db", default="challenge_hunter_x.db")
     p.add_argument("--cert", default=None, help="sertifikat TLS untuk HTTPS")
     p.add_argument("--key", default=None, help="private key TLS")
+    p = sub.add_parser("reverse", help="analisis statis ELF/PE (tidak menjalankan binary)")
+    p.add_argument("path")
     p = sub.add_parser("mcp", help="MCP server subset minimal via stdio")
     p.add_argument("--db", default="challenge_hunter_x.db")
     args = parser.parse_args()
@@ -55,6 +57,12 @@ def main():
         mcp_server.serve_stdio(db=args.db)
         return
 
+    if args.cmd == "reverse":
+        try:
+            print(reverse.format_report(reverse.analyze_file(args.path)))
+        except (OSError, ValueError) as exc:
+            print(f"Gagal menganalisis: {exc}")
+        return
     if args.cmd == "aes-ecb":
         for s in aes.solve_aes_ecb_hex(args.key_hex, args.ct_hex):
             mark = "VERIFIED" if s.verified else "candidate"
