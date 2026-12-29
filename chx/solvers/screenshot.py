@@ -27,6 +27,11 @@ def ocr_backend():
         from PIL import Image  # noqa: F401
         return "pytesseract"
     except ImportError:
+        pass
+    try:
+        from rapidocr_onnxruntime import RapidOCR  # noqa: F401
+        return "rapidocr"
+    except ImportError:
         return None
 
 
@@ -72,6 +77,11 @@ def ocr_image(path, lang="eng+ind", timeout=30):
             return {"backend": backend, "text": "",
                     "error": f"tesseract gagal: {proc.stderr.strip()[:200]}"}
         return {"backend": backend, "text": proc.stdout, "error": ""}
+    if backend == "rapidocr":
+        from rapidocr_onnxruntime import RapidOCR
+        result, _ = RapidOCR()(path)
+        text = "\n".join(line[1] for line in result) if result else ""
+        return {"backend": backend, "text": text, "error": ""}
     # pytesseract
     import pytesseract
     from PIL import Image
@@ -103,6 +113,14 @@ def solve_screenshot(path, store=None):
     if ocr["error"]:
         return out
     out["candidates"] = extract_candidates(ocr["text"])
+    if out["candidates"]["flags"]:
+        from ..models import Challenge, Result
+        flag = out["candidates"]["flags"][0]
+        out["results"].append(Result(
+            Challenge(text=ocr["text"], category="screenshot"),
+            [Solution("screenshot ocr flag", flag,
+                      "Flag terbaca langsung dari gambar", 30.0, True,
+                      "flag pattern di teks OCR")]))
     inputs = out["candidates"]["tokens"] or [ocr["text"].strip()]
     for text in inputs:
         if text:
