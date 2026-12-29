@@ -24,7 +24,7 @@ Tahap 2: screenshot solver (OCR via tesseract CLI/pytesseract bila terpasang; bi
 Crypto diperdalam: AES-128/192/256 murni Python ECB/CBC/CTR (vektor NIST, deteksi ECB, analisis padding oracle lokal), ECC murni Python (point ops, ECDLP baby-step giant-step orde kecil, deteksi singular/anomali), RSA lanjutan (Fermat, Pollard rho, Wiener, Hastad broadcast, common factor, CRT) — semua terbatas iterasi.
 Tahap 3: HTTP API stdlib (`/health`, `POST /solve`, `/history`; token opsional env `CHX_API_TOKEN` header `X-API-Key`, default bind 127.0.0.1, batas body 64 KiB, HTTPS bila sertifikat diberikan), MCP server subset minimal JSON-RPC stdio (initialize/tools/list/tools/call: solve_challenge, backends, history), panduan Termux di `docs/TERMUX.md`.
 Reverse engineering diperdalam: parser ELF32/ELF64 (program/section header, simbol .symtab/.dynsym, DT_NEEDED, mitigasi NX/PIE/RELRO/canary) dan PE dasar (sections, import DLL/fungsi, ASLR/NX), string mencurigakan, konstanta kripto dikenal (AES/SHA-256/MD5/TEA/ChaCha/dll), entropi per section untuk deteksi packed. Analisis statis saja — bukan disassembler/decompiler, binary tidak dijalankan.
-Belum selesai: uji lapangan soal nyata. Sistem belum jadi.
+Uji lapangan: benchmark 20 soal campuran (`benchmarks/`, generator independen seed tetap) — 12 solved-verified, 2 solved-unverified, 6 failed. Kelemahan utama: bug akar integer Hastad pada ukuran flag, belum ada pemecahan cipher berlapis, Vigenère/XOR berulang tanpa kunci belum ditangani. Detail `benchmarks/RESULTS.md`. Sistem belum jadi.
 
 ## Batasan
 Eksploitasi hanya di lingkungan CTF/lab atau target berizin. Solusi tidak diklaim benar sebelum verifikasi otomatis lolos.
