@@ -14,7 +14,9 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 - `chx/models.py` — Challenge, Hypothesis, Solution, Verification.
 - `chx/classifier.py` — klasifikasi kategori dari teks/artefak (heuristik lokal).
 - `chx/solvers/cipher.py` — Caesar, Vigenère, Base64/32/16, Morse, XOR single-byte, substitution (frekuensi).
-- `chx/solvers/crypto.py` — RSA (faktor kecil, e kecil, common modulus), XOR multi-byte (kasiski ringan), AES hanya bila pustaka tersedia.
+- `chx/solvers/crypto.py` — RSA dasar + lanjutan (Fermat, Pollard rho, Wiener, Hastad, common factor, CRT), semua terbatas iterasi.
+- `chx/solvers/aes.py` — AES-128/192/256 murni Python ECB/CBC/CTR (PyCryptodome opsional terdeteksi runtime), deteksi ECB, analisis padding oracle lokal.
+- `chx/solvers/ecc.py` — ECC murni Python, ECDLP BSGS orde kecil, deteksi singular/anomali.
 - `chx/solvers/math_solver.py` — persamaan linear/kuadrat stdlib; SymPy/Z3 bila terpasang.
 - `chx/solvers/forensics.py` — magic bytes, metadata dasar, strings, LSB stego PNG sederhana.
 - `chx/solvers/reverse.py` — header ELF/PE, strings, arsitektur (tahap 1: inspeksi saja, tidak menjalankan binary).
@@ -31,4 +33,5 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 ## Tahapan
 - Tahap 1 (selesai): riset, fondasi, cipher/crypto/math/forensics dasar, SQLite, CLI, tes.
 - Tahap 2 (selesai): screenshot solver (OCR backend dideteksi runtime; di mesin ini tesseract belum terpasang), debugging agent subprocess terbatas, programming solver dasar.
-- Tahap 3: API HTTPS/MCP remote aman, backend Termux, repo GitHub publik (butuh persetujuan Andhy).
+- Crypto diperdalam (selesai): AES/ECC murni Python + RSA lanjutan, terverifikasi vektor NIST dan tes serangan.
+- Tahap 3: API HTTPS/MCP remote aman, backend Termux.

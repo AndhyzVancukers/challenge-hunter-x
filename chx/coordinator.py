@@ -8,7 +8,7 @@ from .solvers import cipher, crypto, math_solver
 def _parse_rsa(text):
     nums = {k: int(v) for k, v in re.findall(r"([nec])\s*=\s*(\d+)", text)}
     if {"n", "e", "c"} <= nums.keys():
-        return crypto.solve_rsa(nums["n"], nums["e"], nums["c"])
+        return crypto.solve_rsa_advanced(nums["n"], nums["e"], nums["c"])
     return []
 
 

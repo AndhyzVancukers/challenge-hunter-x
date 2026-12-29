@@ -1,7 +1,7 @@
 import argparse
 
 from .coordinator import solve
-from .solvers import debugger, programming, screenshot
+from .solvers import aes, debugger, ecc, programming, screenshot
 from .solvers.math_solver import optional_backends
 from .store import Store
 
@@ -29,7 +29,24 @@ def main():
     p.add_argument("--timeout", type=int, default=5)
     p = sub.add_parser("sequence", help="tebak suku berikutnya deret angka")
     p.add_argument("numbers", help="angka dipisah koma, mis. 2,4,8,16")
+    p = sub.add_parser("aes-ecb", help="dekripsi AES-ECB dari hex kunci+ciphertext")
+    p.add_argument("key_hex")
+    p.add_argument("ct_hex")
+    p = sub.add_parser("ecdlp", help="ECDLP kecil: a b p gx gy qx qy")
+    p.add_argument("params", nargs=7, type=int)
     args = parser.parse_args()
+
+    if args.cmd == "aes-ecb":
+        for s in aes.solve_aes_ecb_hex(args.key_hex, args.ct_hex):
+            mark = "VERIFIED" if s.verified else "candidate"
+            print(f"[{mark}] {s.method}: {s.answer} ({s.explanation})")
+        return
+    if args.cmd == "ecdlp":
+        a, b, p_, gx, gy, qx, qy = args.params
+        for s in ecc.solve_ecdlp(a, b, p_, (gx, gy), (qx, qy)):
+            mark = "VERIFIED" if s.verified else "candidate"
+            print(f"[{mark}] {s.method}: k={s.answer} ({s.explanation})")
+        return
 
     if args.cmd == "backends":
         print({**optional_backends(), "ocr": screenshot.ocr_backend()})
