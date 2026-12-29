@@ -18,6 +18,9 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 - `chx/solvers/math_solver.py` — persamaan linear/kuadrat stdlib; SymPy/Z3 bila terpasang.
 - `chx/solvers/forensics.py` — magic bytes, metadata dasar, strings, LSB stego PNG sederhana.
 - `chx/solvers/reverse.py` — header ELF/PE, strings, arsitektur (tahap 1: inspeksi saja, tidak menjalankan binary).
+- `chx/solvers/screenshot.py` — OCR gambar soal (tesseract CLI/pytesseract bila ada; celah dilaporkan jujur bila tidak ada), ekstrak kandidat flag/kode, pipeline ke coordinator.
+- `chx/solvers/debugger.py` — jalankan kode Python di subprocess terbatas (timeout, cwd temp, env minimal; bukan sandbox keamanan, network tidak bisa dijamin mati), klasifikasi error + saran, perbaikan sederhana terverifikasi jalan ulang.
+- `chx/solvers/programming.py` — pola deret, brute force kecil terbatas, runner solusi dengan assert verifikasi.
 - `chx/store.py` — SQLite: challenges, solutions, methods.
 - `chx/coordinator.py` — alur: klasifikasi → spesialis → hipotesis → solver → verifikasi → bandingkan → simpan.
 - `chx/cli.py` — CLI `python3 -m chx.cli solve "<soal>"`.
@@ -26,6 +29,6 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 1. Identifikasi kategori. 2. Pilih spesialis. 3. Buat hipotesis. 4. Jalankan solver lokal. 5. Uji hasil otomatis. 6. Bandingkan kandidat (skor bahasa Inggris/Indonesia + flag pattern). 7. Jawaban final + penjelasan + bukti uji. 8. Simpan metode berhasil ke SQLite.
 
 ## Tahapan
-- Tahap 1 (sekarang): riset, fondasi, cipher/crypto/math/forensics dasar, SQLite, CLI, tes.
-- Tahap 2: screenshot solver (OCR lokal), debugging agent (jalankan kode di sandbox terbatas), programming solver.
+- Tahap 1 (selesai): riset, fondasi, cipher/crypto/math/forensics dasar, SQLite, CLI, tes.
+- Tahap 2 (selesai): screenshot solver (OCR backend dideteksi runtime; di mesin ini tesseract belum terpasang), debugging agent subprocess terbatas, programming solver dasar.
 - Tahap 3: API HTTPS/MCP remote aman, backend Termux, repo GitHub publik (butuh persetujuan Andhy).
