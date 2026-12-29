@@ -34,7 +34,26 @@ def main():
     p.add_argument("ct_hex")
     p = sub.add_parser("ecdlp", help="ECDLP kecil: a b p gx gy qx qy")
     p.add_argument("params", nargs=7, type=int)
+    p = sub.add_parser("serve", help="HTTP API lokal (token via env CHX_API_TOKEN)")
+    p.add_argument("--host", default=None,
+                   help="default 127.0.0.1; 0.0.0.0 hanya dengan token+HTTPS")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--db", default="challenge_hunter_x.db")
+    p.add_argument("--cert", default=None, help="sertifikat TLS untuk HTTPS")
+    p.add_argument("--key", default=None, help="private key TLS")
+    p = sub.add_parser("mcp", help="MCP server subset minimal via stdio")
+    p.add_argument("--db", default="challenge_hunter_x.db")
     args = parser.parse_args()
+
+    if args.cmd == "serve":
+        from . import api
+        api.serve(host=args.host, port=args.port, db=args.db,
+                  certfile=args.cert, keyfile=args.key)
+        return
+    if args.cmd == "mcp":
+        from . import mcp_server
+        mcp_server.serve_stdio(db=args.db)
+        return
 
     if args.cmd == "aes-ecb":
         for s in aes.solve_aes_ecb_hex(args.key_hex, args.ct_hex):

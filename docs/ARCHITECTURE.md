@@ -25,7 +25,9 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 - `chx/solvers/programming.py` — pola deret, brute force kecil terbatas, runner solusi dengan assert verifikasi.
 - `chx/store.py` — SQLite: challenges, solutions, methods.
 - `chx/coordinator.py` — alur: klasifikasi → spesialis → hipotesis → solver → verifikasi → bandingkan → simpan.
-- `chx/cli.py` — CLI `python3 -m chx.cli solve "<soal>"`.
+- `chx/api.py` — HTTP API stdlib: `/health`, `POST /solve`, `/history`; token opsional `CHX_API_TOKEN` (header `X-API-Key`), default bind 127.0.0.1, batas body 64 KiB, HTTPS bila sertifikat diberikan. Tanpa token+HTTPS hanya untuk lokal.
+- `chx/mcp_server.py` — MCP subset minimal JSON-RPC 2.0 stdio (initialize, tools/list, tools/call); bukan MCP penuh.
+- `chx/cli.py` — CLI `python3 -m chx.cli solve "<soal>"`, `serve`, `mcp`.
 
 ## Alur pemecahan
 1. Identifikasi kategori. 2. Pilih spesialis. 3. Buat hipotesis. 4. Jalankan solver lokal. 5. Uji hasil otomatis. 6. Bandingkan kandidat (skor bahasa Inggris/Indonesia + flag pattern). 7. Jawaban final + penjelasan + bukti uji. 8. Simpan metode berhasil ke SQLite.
@@ -34,4 +36,5 @@ AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, a
 - Tahap 1 (selesai): riset, fondasi, cipher/crypto/math/forensics dasar, SQLite, CLI, tes.
 - Tahap 2 (selesai): screenshot solver (OCR backend dideteksi runtime; di mesin ini tesseract belum terpasang), debugging agent subprocess terbatas, programming solver dasar.
 - Crypto diperdalam (selesai): AES/ECC murni Python + RSA lanjutan, terverifikasi vektor NIST dan tes serangan.
-- Tahap 3: API HTTPS/MCP remote aman, backend Termux.
+- Tahap 3 (selesai): HTTP API stdlib dengan token opsional + HTTPS bersertifikat, MCP subset minimal stdio, panduan Termux (`docs/TERMUX.md`).
+- Berikutnya: reverse engineering lebih dalam, uji lapangan.

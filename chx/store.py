@@ -1,10 +1,13 @@
 import sqlite3
+import threading
 import time
 
 
 class Store:
     def __init__(self, path="challenge_hunter_x.db"):
-        self.conn = sqlite3.connect(path)
+        # check_same_thread=False + lock: API melayani dari banyak thread.
+        self._lock = threading.Lock()
+        self.conn = sqlite3.connect(path, check_same_thread=False)
         self.conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS solutions (
@@ -19,6 +22,10 @@ class Store:
         )
 
     def save(self, challenge, solution):
+        with self._lock:
+            self._save(challenge, solution)
+
+    def _save(self, challenge, solution):
         self.conn.execute(
             "INSERT INTO solutions VALUES (NULL,?,?,?,?,?,?)",
             (challenge.text, challenge.category, solution.method,
@@ -33,7 +40,8 @@ class Store:
         self.conn.commit()
 
     def history(self, limit=10):
-        return self.conn.execute(
-            "SELECT category, method, answer, verified FROM solutions "
-            "ORDER BY id DESC LIMIT ?", (limit,)
-        ).fetchall()
+        with self._lock:
+            return self.conn.execute(
+                "SELECT category, method, answer, verified FROM solutions "
+                "ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()
