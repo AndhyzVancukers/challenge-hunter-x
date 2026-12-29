@@ -17,15 +17,15 @@ def solve(text, store=None):
     sols = []
     cat = challenge.category
     if cat == "morse":
-        sols += cipher.solve_morse(text)
+        sols += cipher.solve_recursive(text)
     elif cat == "rsa":
         sols += _parse_rsa(text)
     elif cat == "hex":
+        sols += cipher.solve_recursive(text)
+        sols += cipher.solve_xor_repeating(text)
         sols += cipher.solve_xor_single(text)
-        sols += cipher.solve_base(text)
     elif cat == "base":
-        sols += cipher.solve_base(text)
-        sols += cipher.solve_caesar(text)
+        sols += cipher.solve_recursive(text)
     elif cat == "quadratic":
         m = re.search(r"([-\d.]+)x\^2\s*([+-][\d.]+)x\s*([+-][\d.]+)", text)
         if m:
@@ -35,13 +35,14 @@ def solve(text, store=None):
         if m:
             sols += math_solver.solve_linear(float(m.group(1)), float(m.group(2)))
     else:
-        sols += cipher.solve_caesar(text)
-        sols += cipher.solve_base(text)
+        sols += cipher.solve_recursive(text)
+        if sum(c.isalpha() for c in text) >= 30:
+            sols += cipher.solve_vigenere_crack(text)
         sols += cipher.solve_substitution_hint(text)
 
     # Verification: flag pattern or solver-side proof marks verified.
     for s in sols:
-        if re.search(r"[A-Za-z0-9_]+\{[^}]+\}", s.answer):
+        if re.search(r"(flag|ctf)\{[^}]+\}", s.answer, re.I):
             s.verified = True
             s.evidence = s.evidence or "flag pattern"
 
