@@ -250,4 +250,5 @@ def solve_aes_ecb_hex(key_hex, ct_hex):
     except (ValueError, UnicodeDecodeError) as exc:
         return [Solution("aes-ecb", f"gagal: {exc}", "dekripsi AES-ECB", 0)]
     return [Solution("aes-ecb", text, f"AES-{len(key) * 8}-ECB, backend {backend()}",
-                     10, encrypt_ecb(key, plain) == ct, "re-encrypt == ct")]
+                     10, encrypt_ecb(key, plain) == ct, "re-encrypt == ct",
+                     proof="given-key-decrypt")]

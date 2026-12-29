@@ -12,7 +12,16 @@ _FREQ = {
     "w": 2.4, "f": 2.2, "g": 2.0, "y": 2.0, "p": 1.9, "b": 1.5, "v": 1.0,
     "k": 0.8, "j": 0.15, "x": 0.15, "q": 0.1, "z": 0.07, " ": 13.0,
 }
-_COMMON = [" the ", " and ", "flag", "ctf", "hello", "selamat", "yang", "dan"]
+_COMMON = [" the ", " and ", " of ", " to ", " yang ", " dan ", " di ",
+           "flag", "ctf"]
+# Frekuensi huruf Indonesia (aproksimasi korpus umum).
+_FREQ_ID = {
+    "a": 19.0, "i": 8.5, "n": 8.0, "e": 7.5, "t": 6.0, "r": 5.5,
+    "s": 4.5, "k": 4.0, "d": 4.0, "m": 3.8, "u": 3.5, "l": 3.5,
+    "p": 3.0, "g": 2.5, "b": 2.2, "y": 2.0, "h": 1.8, "j": 1.5,
+    "w": 1.2, "c": 1.0, "f": 0.8, "o": 2.5, "v": 0.5, "z": 0.3,
+    "x": 0.2, "q": 0.1, " ": 14.0,
+}
 
 
 def score_text(text):
@@ -21,10 +30,12 @@ def score_text(text):
     printable = sum(c.isprintable() for c in text) / len(text)
     if printable < 0.95:
         return -50.0 + printable
-    score = sum(_FREQ.get(c.lower(), -2.0) for c in text) / len(text)
+    score_en = sum(_FREQ.get(c.lower(), -2.0) for c in text) / len(text)
+    score_id = sum(_FREQ_ID.get(c.lower(), -2.0) for c in text) / len(text)
+    score = max(score_en, score_id)
     low = text.lower()
     score += 3.0 * sum(w in low for w in _COMMON)
-    if re.search(r"[A-Za-z0-9_]+\{[^}]+\}", text):
+    if re.search(r"(flag|ctf)\{[^}]+\}", text, re.I):
         score += 20.0
     return score
 
@@ -120,8 +131,12 @@ def solve_vigenere(text, key):
         else:
             out.append(c)
     plain = "".join(out)
-    return [Solution("vigenere", plain, "Vigenère dengan kunci yang diberikan",
-                     score_text(plain))]
+    sol = Solution("vigenere", plain,
+                   "Vigenère dengan kunci yang diberikan soal",
+                   score_text(plain))
+    sol.mark_verified("given-key-decrypt",
+                      "dekripsi deterministik dengan kunci dari soal")
+    return [sol]
 
 
 def solve_substitution_hint(text):
@@ -137,13 +152,49 @@ def solve_substitution_hint(text):
 # --- Skor n-gram: bigram/trigram Inggris umum sebagai bonus bahasa ---
 _BIGRAMS = ["th", "he", "in", "er", "an", "re", "on", "at", "en", "nd",
             "ti", "es", "or", "te", "of", "ed", "is", "it", "al", "ar",
-            "st", "to", "nt", "ng", "se", "ha", "as", "ou", "io", "le"]
+            "st", "to", "nt", "ng", "se", "ha", "as", "ou", "io", "le",
+            "an", "ka", "di", "me", "er", "te", "pe", "ra", "ta", "ke",
+            "da", "ri", "ia", "ar", "ti", "pa", "ma", "sa", "na", "la"]
 _TRIGRAMS = ["the", "and", "ing", "ion", "tio", "ent", "ati", "for",
              "her", "ter", "hat", "tha", "ere", "ate", "his", "con",
-             "res", "ver", "all", "ons", "flag", "hunter", "secret"]
+             "res", "ver", "all", "ons", "ang", "dan", "kan", "nya",
+             "men", "ter", "ber", "per", "ara", "ala"]
 
 
-_WORDS = set("the of and a to in is you that it he was for on are as with his they i at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run quick brown fox jumps lazy dog hunter watches river waits secret signal appear dawn stone bridge flag hidden under third secret key message".split())
+# Kata umum Inggris + Indonesia (daftar umum, BUKAN frasa benchmark).
+_BIGRAM_SET = set(_BIGRAMS)
+_WORDS = set(
+    "the of and a to in is you that it he was for on are as with his they "
+    "at be this have from or one had by word but not what all were we when "
+    "your can said there use an each which she do how their if will up "
+    "other about out many then them these so some her would make like him "
+    "into time has look two more write go see number no way could people "
+    "my than first water been call who oil its now find long down day did "
+    "get come made may part over new sound take only little work know "
+    "place year live me back give most very after thing our just name "
+    "good man think say great where help through much before line right "
+    "too mean old any same tell boy follow came want show also around "
+    "form three small set put end does another well large must big even "
+    "such because turn here why ask went men read need land different "
+    "home us move try kind hand picture again change off play spell air "
+    "away animal house point page letter mother answer found study still "
+    "learn should world high every near add food between own below "
+    "country plant last school father keep tree never start city earth "
+    "eye light thought head under story saw left few while along might "
+    "close something seem next hard open example begin life always those "
+    "both paper together got group often run "
+    "yang dan di ke dari ini itu dengan untuk tidak ada adalah akan "
+    "pada juga saya aku kamu dia mereka kita kami sudah bisa atau "
+    "karena tetapi jika saat telah lebih sangat hanya seperti setelah "
+    "sebelum tentang antara menjadi dapat harus oleh lain satu dua "
+    "tiga orang hari tahun waktu rumah anak ibu ayah pergi datang "
+    "melihat membuat berkata tahu ingin perlu baik besar kecil baru "
+    "lama jauh dekat cepat lambat pagi malam sekarang kemarin besok "
+    "selalu sering kadang mungkin tentu saja lagi masih belum pernah "
+    "semua setiap banyak sedikit beberapa sendiri bersama tanpa "
+    "dalam luar atas bawah depan belakang kiri kanan tengah jalan "
+    "kota desa sungai gunung laut pantai hutan sawah pasar sekolah "
+    "kantor buku surat cerita lagu suara cahaya gelap terang".split())
 
 
 def ngram_score(text):
@@ -156,10 +207,13 @@ def ngram_score(text):
     score += 3.0 * sum(low.count(t) for t in _TRIGRAMS) / max(len(low), 1) * 10
     upper = sum(c.isupper() for c in text) / max(len(text), 1)
     score -= 4.0 * upper
+    symbols = sum(not c.isalnum() and c not in " .,!?;:'\"-_(){}"
+                  for c in text) / max(len(text), 1)
+    score -= 30.0 * symbols
     tokens = re.findall(r"[a-z]+", low)
     if len(tokens) >= 3:
         recognized = sum(t in _WORDS for t in tokens) / len(tokens)
-        score += 8.0 * recognized
+        score += 16.0 * recognized
     return score
 
 
@@ -215,6 +269,9 @@ def _transforms(text):
             for s in solve_xor_single(raw)[:2]:
                 if _printable_ratio(s.answer) >= 0.95:
                     out.append((f"hex+{s.method}", s.answer))
+            for s in solve_xor_repeating(raw, max_key_len=8, top=1):
+                if _printable_ratio(s.answer) >= 0.95:
+                    out.append((f"hex+{s.method}", s.answer))
     # Base64 / Base32
     if re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact) \
             and len(compact) >= 8 and len(compact) % 4 == 0:
@@ -262,7 +319,7 @@ def _transforms(text):
     return out
 
 
-def solve_recursive(text, max_depth=5, beam_width=16, top=5):
+def solve_recursive(text, max_depth=5, beam_width=32, top=5):
     """Decoder bertingkat beam-search dengan cycle detection.
 
     Setiap kandidat menyimpan jejak transformasi lengkap. Skor memakai
@@ -281,7 +338,11 @@ def solve_recursive(text, max_depth=5, beam_width=16, top=5):
                     continue
                 seen.add(decoded)
                 new_trace = trace + (name,)
-                score = ngram_score(decoded) - 0.1 * len(new_trace)
+                score = ngram_score(decoded) - 2.5 * len(new_trace)
+                if name in ("base64", "base32", "hex", "binary", "morse",
+                            "url-decode", "unicode-decode", "atbash",
+                            "rot13"):
+                    score += 2.0
                 candidates.append((score, decoded, new_trace))
         if not candidates:
             break
@@ -308,12 +369,24 @@ def solve_recursive(text, max_depth=5, beam_width=16, top=5):
         if decoded in used or not trace:
             continue
         used.add(decoded)
-        sols.append(Solution(
+        deterministic = all(
+            step in ("base64", "base32", "hex", "binary",
+                     "morse", "url-decode", "unicode-decode",
+                     "atbash", "rot13")
+            for step in trace)
+        sol = Solution(
             "recursive decode: " + " -> ".join(trace), decoded,
-            "jejak transformasi: " + " -> ".join(trace),
-            score, bool(re.search(r"[A-Za-z0-9_]+\{[^}]+\}", decoded)),
-            "flag pattern" if re.search(r"[A-Za-z0-9_]+\{[^}]+\}",
-                                         decoded) else ""))
+            "jejak transformasi: " + " -> ".join(trace), score)
+        if deterministic:
+            # Rantai tanpa pencarian kunci/shift: hasil adalah satu-
+            # satunya dekode yang mungkin dari input.
+            sol.mark_verified(
+                "exact-decode-chain",
+                "seluruh langkah deterministik: " + " -> ".join(trace))
+        else:
+            sol.evidence = ("rantai memuat pencarian shift/kunci; "
+                            "pola flag bukan bukti independen")
+        sols.append(sol)
         if len(sols) >= top:
             break
     return sols
@@ -329,7 +402,7 @@ def _index_of_coincidence(letters):
     return sum(v * (v - 1) for v in counts.values()) / (n * (n - 1))
 
 
-def _kasiski_key_lengths(letters, max_len=16):
+def _kasiski_key_lengths(letters, max_len=24):
     """Jarak pengulangan trigram -> faktor persekutuan sebagai petunjuk."""
     positions = {}
     for i in range(len(letters) - 2):
@@ -350,15 +423,17 @@ def _chi_squared_shift(column):
     n = len(column)
     for shift in range(26):
         counts = Counter((ord(c) - 97 - shift) % 26 for c in column)
-        chi = 0.0
-        for i in range(26):
-            expected = max(_FREQ[chr(97 + i)] / 100.0 * n, 0.01)
-            chi += (counts.get(i, 0) - expected) ** 2 / expected
+        chi = min(
+            sum((counts.get(i, 0)
+                 - max(freq[chr(97 + i)] / 100.0 * n, 0.01)) ** 2
+                / max(freq[chr(97 + i)] / 100.0 * n, 0.01)
+                for i in range(26))
+            for freq in (_FREQ, _FREQ_ID))
         best.append((chi, shift))
     return sorted(best)
 
 
-def vigenere_key_length_candidates(text, max_len=16):
+def vigenere_key_length_candidates(text, max_len=24):
     letters = [c.lower() for c in text if c.isalpha()]
     kasiski = _kasiski_key_lengths("".join(letters), max_len)
     scored = []
@@ -366,20 +441,20 @@ def vigenere_key_length_candidates(text, max_len=16):
         columns = [letters[i::length] for i in range(length)]
         avg_ic = sum(_index_of_coincidence(col) for col in columns) / length
         # IC Inggris ~0.066, acak ~0.038. Kasiski memberi bonus kecil.
-        score = avg_ic + 0.002 * kasiski.get(length, 0)
+        score = avg_ic + 0.002 * min(kasiski.get(length, 0), 20)
         scored.append((score, length, avg_ic))
     return sorted(scored, reverse=True)
 
 
-def solve_vigenere_crack(text, max_key_len=16, top=5):
+def solve_vigenere_crack(text, max_key_len=24, top=5):
     """Pecahkan Vigenere tanpa kunci; kandidat berperingkat n-gram."""
     letters_only = [c for c in text if c.isalpha()]
     if len(letters_only) < 30:
         return []
     sols = []
     tried_lengths = [length for _s, length, _ic in
-                     vigenere_key_length_candidates(text, max_key_len)[:8]]
-    for length in sorted(set(tried_lengths + [1, 2, 3, 4, 5, 6])):
+                     vigenere_key_length_candidates(text, max_key_len)[:7]]
+    for length in sorted(set(tried_lengths + list(range(1, 9)))):
         letters = [c.lower() for c in text if c.isalpha()]
         # Mulai dari shift chi-squared terbaik per kolom, lalu hill-climb:
         # coba semua shift satu kolom, pertahankan yang menaikkan skor
@@ -387,10 +462,21 @@ def solve_vigenere_crack(text, max_key_len=16, top=5):
         shifts = [_chi_squared_shift(letters[i::length])[0][1]
                   for i in range(length)]
 
+        cipher_ints = [ord(c.lower()) - 97 for c in text if c.isalpha()]
+
         def evaluate(sh):
+            # Skor cepat huruf-saja untuk hill-climb; skor akhir tetap
+            # ngram_score penuh pada kandidat terbaik tiap panjang.
+            plain_ints = [(c - sh[i % length]) % 26
+                          for i, c in enumerate(cipher_ints)]
+            uni = max(
+                sum(freq[chr(97 + v)] for v in plain_ints)
+                for freq in (_FREQ, _FREQ_ID)) / max(len(plain_ints), 1)
+            big = sum(1 for a, b in zip(plain_ints, plain_ints[1:])
+                      if chr(97 + a) + chr(97 + b) in _BIGRAM_SET)
+            fast = uni + 6.0 * big / max(len(plain_ints), 1)
             key_try = "".join(chr(97 + s) for s in sh)
-            plain_try = solve_vigenere(text, key_try)[0].answer
-            return ngram_score(plain_try), key_try, plain_try
+            return fast, key_try, None
 
         best = evaluate(shifts)
         for _pass in range(3):
@@ -406,17 +492,28 @@ def solve_vigenere_crack(text, max_key_len=16, top=5):
                         best, shifts, improved = cand, trial, True
             if not improved:
                 break
-        _bs, key, plain = best
+        _bs, key, _none = best
+        plain = solve_vigenere(text, key)[0].answer
+        # Poles akhir: variasi satu karakter kunci dinilai n-gram penuh.
+        best_full = ngram_score(plain)
+        for i in range(length):
+            for ch in "abcdefghijklmnopqrstuvwxyz":
+                if ch == key[i]:
+                    continue
+                trial_key = key[:i] + ch + key[i + 1:]
+                trial_plain = solve_vigenere(text, trial_key)[0].answer
+                trial_score = ngram_score(trial_plain)
+                if trial_score > best_full:
+                    best_full, key, plain = trial_score, trial_key, trial_plain
         # Penalti kunci panjang: kelipatan panjang benar ikut cocok.
         score = ngram_score(plain) - 0.4 * length
         sols.append(Solution(
             f"vigenere crack key={key}", plain,
             f"panjang kunci {length} via IC+Kasiski, kunci dari "
             "frekuensi kolom (chi-squared), peringkat n-gram",
-            score,
-            bool(re.search(r"[A-Za-z0-9_]+\{[^}]+\}", plain)),
-            "flag pattern" if re.search(r"[A-Za-z0-9_]+\{[^}]+\}",
-                                         plain) else ""))
+            score, False,
+            "kunci hasil pencarian; re-encrypt round-trip bukan bukti",
+            status="solved-unverified"))
     sols.sort(key=lambda s: s.score, reverse=True)
     # Dedupe plaintext sama (kunci kelipatan menghasilkan teks sama).
     out, used = [], set()
@@ -433,7 +530,7 @@ def _hamming(a, b):
     return sum(bin(x ^ y).count("1") for x, y in zip(a, b))
 
 
-def xor_key_length_candidates(data, max_len=16):
+def xor_key_length_candidates(data, max_len=32):
     scored = []
     for length in range(1, max_len + 1):
         blocks = [data[i:i + length]
@@ -446,25 +543,67 @@ def xor_key_length_candidates(data, max_len=16):
     return sorted(scored)
 
 
+_MAGIC_BYTES = [b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"%PDF",
+                b"PK\x03\x04", b"\x7fELF", b"\x1f\x8b", b"BM"]
+
+
+def classify_plain_bytes(data):
+    """Bedakan teks / terstruktur / biner dan beri skor kewajaran.
+
+    Mengembalikan (jenis, skor). Skor teks memakai bahasa; biner
+    memakai magic header, rasio nol, dan entropi wajar."""
+    if not data:
+        return "empty", -100.0
+    flag = re.search(rb"(flag|ctf)\{[^}]+\}", data, re.I)
+    printable = sum(32 <= b < 127 or b in (9, 10, 13) for b in data)
+    ratio = printable / len(data)
+    if ratio >= 0.98:
+        text = data.decode("utf-8", "ignore")
+        stripped = text.strip()
+        if stripped[:1] in "{[<" and ('"' in stripped or "</" in stripped):
+            return "structured", ngram_score(text) + 4.0
+        return "text", ngram_score(text)
+    score = 0.0
+    for magic in _MAGIC_BYTES:
+        if data.startswith(magic):
+            score += 25.0
+            break
+    zeros = data.count(0) / len(data)
+    score += 6.0 * min(zeros * 4, 1.0)          # padding biner wajar
+    score += 8.0 * ratio                          # string tertanam
+    counts = Counter(data)
+    import math as _math
+    entropy = -sum((c / len(data)) * _math.log2(c / len(data))
+                   for c in counts.values())
+    if entropy > 7.5:
+        score -= 10.0                             # tampak masih terenkripsi
+    if flag:
+        score += 15.0
+    return "binary", score
+
+
 def _xor_column_candidates(column, top=8):
+    """Kandidat byte kunci per kolom: skor teks DAN skor biner."""
     scored = []
     for key in range(256):
         plain = bytes(b ^ key for b in column)
-        try:
-            text = plain.decode("utf-8")
-        except UnicodeDecodeError:
-            continue
-        if _printable_ratio(text) < 1.0:
-            continue
-        # Skor unigram saja: urutan kolom bukan teks berurutan.
-        score = sum(_FREQ.get(c.lower(), -3.0) for c in text)
-        score += 4.0 * sum(c in "_{}" for c in text)
-        score -= 6.0 * sum(c.isupper() for c in text)
-        scored.append((score, key))
+        printable = sum(32 <= b < 127 or b in (9, 10, 13)
+                        for b in plain) / max(len(plain), 1)
+        text_score = sum(_FREQ.get(chr(b).lower(), -3.0)
+                         for b in plain if 32 <= b < 127)
+        text_score += 4.0 * sum(b in b"_{}" for b in plain)
+        text_score -= 30.0 * (1.0 - printable) * len(plain)
+        # Skor biner: byte nol dan byte umum file biner dihargai.
+        binary_score = (6.0 * plain.count(0)
+                        + 2.0 * sum(b in (0xFF, 0xFE, 0x00, 0x01)
+                                    for b in plain)
+                        + 1.0 * sum(32 <= b < 127 for b in plain))
+        n = max(len(plain), 1)
+        scored.append((max(text_score / n, binary_score / n), key))
     return [key for _s, key in sorted(scored, reverse=True)[:top]]
 
 
-def solve_xor_repeating(data, max_key_len=16, top=5):
+def solve_xor_repeating(data, max_key_len=32, top=5):
     """Pecahkan XOR kunci berulang: Hamming untuk panjang kunci,
     skor frekuensi per kolom, validasi plaintext tercetak + n-gram."""
     if isinstance(data, str):
@@ -475,11 +614,11 @@ def solve_xor_repeating(data, max_key_len=16, top=5):
     if len(data) < 8:
         return []
     lengths = [length for _d, length in
-               xor_key_length_candidates(data, max_key_len)[:6]]
+               xor_key_length_candidates(data, max_key_len)[:7]]
     sols = []
-    for length in sorted(set(lengths + [1, 2, 3, 4, 5, 6, 7, 8])):
+    for length in sorted(set(lengths + list(range(1, 9)))):
         columns = [data[i::length] for i in range(length)]
-        per_col = 10 if length <= 4 else 5 if length <= 6 else 3
+        per_col = 10 if length <= 4 else 6 if length <= 12 else 5
         cand_per_col = [_xor_column_candidates(col, top=per_col)
                         for col in columns]
         if any(not c for c in cand_per_col):
@@ -489,17 +628,31 @@ def solve_xor_repeating(data, max_key_len=16, top=5):
         def evaluate(combo):
             plain_bytes = bytes(b ^ combo[i % length]
                                 for i, b in enumerate(data))
-            try:
-                plain = plain_bytes.decode("utf-8")
-            except UnicodeDecodeError:
-                return None
-            if _printable_ratio(plain) < 1.0:
-                return None
-            return (ngram_score(plain) - 0.4 * length,
-                    bytes(combo), plain)
+            kind, kind_score = classify_plain_bytes(plain_bytes)
+            flag = re.search(rb"(flag|ctf)\{[^}]+\}", plain_bytes, re.I)
+            if flag and (kind == "binary"
+                         or len(flag.group(0)) >= 0.8 * len(plain_bytes)):
+                plain = flag.group(0).decode()
+            elif kind in ("text", "structured"):
+                plain = plain_bytes.decode("utf-8", "ignore")
+            else:
+                plain = plain_bytes[:64].hex() + "..."
+            return (kind_score - 0.9 * length * min(1.0, 300 / len(data)),
+                    bytes(combo),
+                    plain, kind)
 
         combo = [cand[0] for cand in cand_per_col]
         best = evaluate(combo)
+        # Seed known-plaintext: flag CTF lazim berawalan flag{/ctf{.
+        # Ini pencarian, hasilnya tetap unverified.
+        for prefix in (b"flag{", b"ctf{"):
+            if len(prefix) <= len(data) <= 200:
+                seeded = combo.copy()
+                for i, pb in enumerate(prefix):
+                    seeded[i % length] = data[i] ^ pb
+                cand = evaluate(seeded)
+                if cand and (best is None or cand[0] > best[0]):
+                    best, combo = cand, seeded
         for _pass in range(3):
             improved = False
             for i in range(length):
@@ -514,16 +667,15 @@ def solve_xor_repeating(data, max_key_len=16, top=5):
             if not improved:
                 break
         if best:
-            score, key, plain = best
+            score, key, plain, kind = best
             sols.append(Solution(
                 f"xor repeating key={key!r}", plain,
                 f"panjang kunci {length} via normalized Hamming, "
-                "kunci dari skor frekuensi kolom, plaintext tervalidasi "
-                "tercetak + n-gram",
-                score,
-                bool(re.search(r"[A-Za-z0-9_]+\{[^}]+\}", plain)),
-                "flag pattern" if re.search(r"[A-Za-z0-9_]+\{[^}]+\}",
-                                             plain) else ""))
+                f"kunci dari skor kolom, plaintext jenis {kind} "
+                "(binary-aware scoring)",
+                score, False,
+                "kunci hasil pencarian; round-trip bukan bukti",
+                status="solved-unverified"))
     sols.sort(key=lambda s: s.score, reverse=True)
     out, used = [], set()
     for s in sols:

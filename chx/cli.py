@@ -9,7 +9,7 @@ from .store import Store
 def _print_result(result):
     print(f"Kategori: {result.challenge.category}")
     for s in result.solutions[:5]:
-        mark = "VERIFIED" if s.verified else "candidate"
+        mark = s.status.upper()
         print(f"[{mark}] {s.method} (skor {s.score:.1f}): {s.answer}")
         print(f"    {s.explanation}" + (f" | bukti: {s.evidence}" if s.evidence else ""))
 
@@ -65,13 +65,13 @@ def main():
         return
     if args.cmd == "aes-ecb":
         for s in aes.solve_aes_ecb_hex(args.key_hex, args.ct_hex):
-            mark = "VERIFIED" if s.verified else "candidate"
+            mark = s.status.upper()
             print(f"[{mark}] {s.method}: {s.answer} ({s.explanation})")
         return
     if args.cmd == "ecdlp":
         a, b, p_, gx, gy, qx, qy = args.params
         for s in ecc.solve_ecdlp(a, b, p_, (gx, gy), (qx, qy)):
-            mark = "VERIFIED" if s.verified else "candidate"
+            mark = s.status.upper()
             print(f"[{mark}] {s.method}: k={s.answer} ({s.explanation})")
         return
 
@@ -106,7 +106,7 @@ def main():
         seq = [float(x) if "." in x else int(x)
                for x in args.numbers.split(",") if x.strip()]
         for s in programming.solve_sequence(seq):
-            mark = "VERIFIED" if s.verified else "candidate"
+            mark = s.status.upper()
             print(f"[{mark}] {s.method}: suku berikutnya {s.answer} "
                   f"({s.explanation})")
         return

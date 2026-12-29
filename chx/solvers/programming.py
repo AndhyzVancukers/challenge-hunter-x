@@ -14,9 +14,9 @@ from .debugger import run_code
 
 
 def solve_sequence(seq):
-    """Deteksi pola deret: aritmetika, geometri, kuadrat, Fibonacci-like.
-    Mengembalikan Solution dengan suku berikutnya, terverifikasi dengan
-    mencocokkan seluruh suku yang diberikan."""
+    """Deteksi pola deret. Pola yang cocok ke semua suku adalah bukti
+    kuat tetapi BUKAN verifikasi suku berikutnya (ambiguitas selalu
+    mungkin), jadi statusnya solved-unverified."""
     sols = []
     if len(seq) < 3:
         return sols
@@ -24,7 +24,7 @@ def solve_sequence(seq):
     if len(set(diffs)) == 1:
         nxt = seq[-1] + diffs[0]
         sols.append(Solution("sequence arithmetic", str(nxt),
-                             f"beda tetap {diffs[0]}", 10, True,
+                             f"beda tetap {diffs[0]}", 10, False,
                              "semua beda sama"))
     if all(a != 0 for a in seq):
         ratios = [b / a for a, b in zip(seq, seq[1:])]
@@ -33,19 +33,19 @@ def solve_sequence(seq):
             if float(nxt).is_integer():
                 nxt = int(nxt)
             sols.append(Solution("sequence geometric", str(nxt),
-                                 f"rasio tetap {ratios[0]}", 10, True,
+                                 f"rasio tetap {ratios[0]}", 10, False,
                                  "semua rasio sama"))
     # Kuadrat: beda kedua tetap.
     d2 = [b - a for a, b in zip(diffs, diffs[1:])]
     if len(d2) >= 1 and len(set(d2)) == 1 and len(set(diffs)) > 1:
         nxt = seq[-1] + diffs[-1] + d2[0]
         sols.append(Solution("sequence quadratic", str(nxt),
-                             f"beda kedua tetap {d2[0]}", 9, True,
+                             f"beda kedua tetap {d2[0]}", 9, False,
                              "beda kedua konstan"))
     if all(seq[i] == seq[i - 1] + seq[i - 2] for i in range(2, len(seq))):
         nxt = seq[-1] + seq[-2]
         sols.append(Solution("sequence fibonacci-like", str(nxt),
-                             "suku = jumlah dua suku sebelumnya", 9, True,
+                             "suku = jumlah dua suku sebelumnya", 9, False,
                              "cocok untuk semua suku"))
 
     # Prima: suku adalah bilangan prima berurutan (offset bebas).
@@ -56,7 +56,7 @@ def solve_sequence(seq):
         if idx == list(range(idx[0], idx[0] + len(seq))):
             sols.append(Solution(
                 "sequence primes", str(primes[idx[0] + len(seq)]),
-                "bilangan prima berurutan", 10, True,
+                "bilangan prima berurutan", 10, False,
                 "semua suku prima berurutan"))
         # Prime-indexed: suku ke-i adalah prima ke-(offset+i) dikali pola
         # indeks tetap sudah tercakup di atas; prime gaps di bawah.
@@ -67,7 +67,7 @@ def solve_sequence(seq):
             if gaps[start:start + len(seq)] == list(seq):
                 sols.append(Solution(
                     "sequence prime gaps", str(gaps[start + len(seq)]),
-                    f"selisih prima mulai dari {primes[start]}", 8, True,
+                    f"selisih prima mulai dari {primes[start]}", 8, False,
                     "cocok dengan selisih prima berurutan"))
                 break
     # Polinomial derajat <=3: beda hingga ke-d konstan (validasi semua).
@@ -84,7 +84,7 @@ def solve_sequence(seq):
                       for d in range(degree + 1))
             sols.append(Solution(
                 f"sequence polynomial degree {degree}", str(nxt),
-                f"beda hingga ke-{degree} konstan {row[0]}", 8, True,
+                f"beda hingga ke-{degree} konstan {row[0]}", 8, False,
                 "beda hingga konstan untuk semua suku"))
     # Alternating: subderet genap/ganjil masing-masing aritmetika.
     if len(seq) >= 5:
@@ -100,7 +100,7 @@ def solve_sequence(seq):
             sols.append(Solution(
                 "sequence alternating arithmetic", str(nxt),
                 f"subderet genap beda {d_even}, ganjil beda {d_odd}",
-                8, True, "kedua subderet aritmetika"))
+                8, False, "kedua subderet aritmetika"))
     # Rekursif linear orde-2: a(n)=p*a(n-1)+q*a(n-2), p,q rasional.
     if len(seq) >= 5:
         # Selesaikan p,q dari dua persamaan pertama, validasi sisanya.
@@ -116,14 +116,72 @@ def solve_sequence(seq):
                 nxt = int(nxt) if nxt.denominator == 1 else float(nxt)
                 sols.append(Solution(
                     "sequence linear recurrence", str(nxt),
-                    f"a(n) = {p}*a(n-1) + {q}*a(n-2)", 8, True,
+                    f"a(n) = {p}*a(n-1) + {q}*a(n-2)", 8, False,
                     "rekurensi cocok untuk semua suku"))
+    # Tribonacci: suku = jumlah tiga sebelumnya.
+    if len(seq) >= 5 and all(
+            seq[i] == seq[i-1] + seq[i-2] + seq[i-3]
+            for i in range(3, len(seq))):
+        sols.append(Solution(
+            "sequence tribonacci", str(seq[-1] + seq[-2] + seq[-3]),
+            "suku = jumlah tiga suku sebelumnya", 9, False,
+            "cocok untuk semua suku"))
+    # Faktorial (dengan offset tetap opsional): a(n) = (offset+n)! + c.
+    if len(seq) >= 4 and all(isinstance(x, int) for x in seq):
+        for offset in range(0, 8):
+            base = [math.factorial(offset + i + 1)
+                    for i in range(len(seq))]
+            diffs_f = [s - b for s, b in zip(seq, base)]
+            if len(set(diffs_f)) == 1:
+                nxt = math.factorial(offset + len(seq) + 1) + diffs_f[0]
+                sols.append(Solution(
+                    "sequence factorial", str(nxt),
+                    f"faktorial offset {offset} + {diffs_f[0]}", 9,
+                    False, "cocok untuk semua suku"))
+                break
+    # Alternating geometri: subderet genap/ganjil geometri.
+    if len(seq) >= 5 and all(a != 0 for a in seq):
+        def _geom(part):
+            r = [Fraction(b, a) for a, b in zip(part, part[1:])]
+            return r[0] if r and len(set(r)) == 1 else None
+        even, odd = seq[0::2], seq[1::2]
+        r_even, r_odd = _geom(even), _geom(odd)
+        if r_even is not None and r_odd is not None \
+                and len(set(diffs)) > 1:
+            nxt = (even[-1] * r_even) if len(seq) % 2 == 0 \
+                else (odd[-1] * r_odd)
+            nxt = int(nxt) if nxt.denominator == 1 else float(nxt)
+            sols.append(Solution(
+                "sequence alternating geometric", str(nxt),
+                f"subderet genap rasio {r_even}, ganjil {r_odd}", 8,
+                False, "kedua subderet geometri"))
+    # Kombinasi: a(n) = n-th prime + arithmetic, prime gaps offset
+    # sudah ditangani di atas dengan awal bebas.
+    if primes and len(seq) >= 4:
+        for start in range(0, min(len(primes) - len(seq), 200)):
+            rest = [s - primes[start + i] for i, s in enumerate(seq)]
+            d = [b - a for a, b in zip(rest, rest[1:])]
+            if d and len(set(d)) == 1 and d[0] != 0:
+                nxt = primes[start + len(seq)] + rest[-1] + d[0]
+                sols.append(Solution(
+                    "sequence prime+arithmetic", str(nxt),
+                    f"prima mulai {primes[start]} + aritmetika beda {d[0]}",
+                    7, False, "cocok untuk semua suku"))
+                break
     # Kandidat berperingkat; pola sederhana didahulukan, ambiguitas
     # dinyatakan: lebih dari satu pola cocok bukan jawaban pasti tunggal.
     sols.sort(key=lambda s: s.score, reverse=True)
+    answers = {s.answer for s in sols}
     if len(sols) > 1:
+        note = (f" ({len(sols)} pola cocok"
+                + (f", {len(answers)} jawaban berbeda: AMBIGU, "
+                   "bukan pola unik" if len(answers) > 1 else
+                   ", jawaban sama") + "; peringkat skor)")
         for s in sols:
-            s.explanation += f" ({len(sols)} pola cocok; peringkat skor)"
+            s.explanation += note
+            s.status = "solved-unverified"
+    elif sols:
+        sols[0].status = "solved-unverified"
     return sols
 
 
@@ -150,7 +208,7 @@ def brute_force_pin(check, length=4, charset=string.digits, limit=200_000):
         if check(candidate):
             return [Solution("brute force", candidate,
                              f"ketemu setelah {tried} percobaan", 10, True,
-                             "check() lolos")]
+                             "check() lolos", proof="assert-rerun")]
     return [Solution("brute force", "tidak ketemu",
                      "seluruh ruang kandidat habis", 0, False,
                      f"{tried} percobaan")]
@@ -168,4 +226,5 @@ def run_solution(code, tests, timeout=5):
         "programming runner", run["stdout"].strip()[:500],
         f"{len(tests)} assert verifikasi", 10 if ok else 0, ok,
         "semua assert lolos" if ok else run["stderr"].strip()[-300:],
+        proof="assert-rerun" if ok else "",
     )

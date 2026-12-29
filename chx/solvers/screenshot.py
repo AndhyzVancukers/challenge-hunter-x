@@ -119,8 +119,10 @@ def solve_screenshot(path, store=None):
         out["results"].append(Result(
             Challenge(text=ocr["text"], category="screenshot"),
             [Solution("screenshot ocr flag", flag,
-                      "Flag terbaca langsung dari gambar", 30.0, True,
-                      "flag pattern di teks OCR")]))
+                      "Flag terbaca OCR dari gambar; OCR dapat salah "
+                      "baca, jadi belum terverifikasi independen",
+                      30.0, False, "teks OCR, tanpa bukti independen",
+                      status="solved-unverified")]))
     inputs = out["candidates"]["tokens"] or [ocr["text"].strip()]
     for text in inputs:
         if text:
@@ -144,4 +146,5 @@ def as_solution(path):
                         0.0, False, "")
     return Solution(f"screenshot ocr -> {best.method}", best.answer,
                     f"OCR via {res['backend']}; {best.explanation}",
-                    best.score, best.verified, best.evidence)
+                    best.score, best.verified, best.evidence,
+                    proof=best.proof, status=best.status)

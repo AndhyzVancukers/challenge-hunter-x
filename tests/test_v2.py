@@ -116,7 +116,7 @@ class TestVigenereXorCrack(unittest.TestCase):
         rep = bytes(b ^ key[i % 3] for i, b in enumerate(flag.encode()))
         sols = cipher.solve_xor_repeating(rep.hex())
         self.assertEqual(sols[0].answer, flag)
-        self.assertTrue(sols[0].verified)
+        self.assertFalse(sols[0].verified)  # V4: crack != bukti
 
     def test_xor_repeating_longer(self):
         plain = (PLAIN + " flag{xor_longer_key_ok}").encode()

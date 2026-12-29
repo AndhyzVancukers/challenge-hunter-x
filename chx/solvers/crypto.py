@@ -53,7 +53,7 @@ def solve_rsa(n, e, c):
         if root and root**e == c:
             sols.append(Solution("rsa small exponent", _int_to_text(root),
                                  "c = m^e tanpa wrap modulo", 10, True,
-                                 "root**e == c"))
+                                 "root**e == c", proof="rsa-pow-check"))
     fac = factor_small(n)
     if fac:
         p, q = fac
@@ -63,7 +63,8 @@ def solve_rsa(n, e, c):
             m = pow(c, d, n)
             sols.append(Solution("rsa factor small n", _int_to_text(m),
                                  f"n terfaktor p={p}, q={q}; d dari phi",
-                                 10, pow(m, e, n) == c, "pow(m,e,n)==c"))
+                                 10, pow(m, e, n) == c, "pow(m,e,n)==c",
+                                 proof="rsa-pow-check"))
         except ValueError:
             pass
     return sols
@@ -76,7 +77,8 @@ def solve_rsa_common_modulus(n, e1, c1, e2, c2):
     m = (pow(c1, s, n) * pow(c2, t, n)) % n
     return [Solution("rsa common modulus", _int_to_text(m),
                      "Bezout dari dua eksponen pada modulus sama",
-                     10, pow(m, e1, n) == c1, "pow(m,e1,n)==c1")]
+                     10, pow(m, e1, n) == c1, "pow(m,e1,n)==c1",
+                     proof="rsa-pow-check")]
 
 
 def _egcd(a, b):
@@ -243,7 +245,8 @@ def hastad_broadcast(pairs, e):
     ok = all(pow(m, e, n) == ci for n, ci in pairs)
     return [Solution("rsa hastad broadcast", _int_to_text(m),
                      f"CRT {len(pairs)} modulus coprime, akar ke-{e} eksak",
-                     10, ok, "m**e == CRT dan pow(m,e,ni)==ci semua")]
+                     10, ok, "m**e == CRT dan pow(m,e,ni)==ci semua",
+                     proof="rsa-pow-check")]
 
 
 def common_factor(moduli):
@@ -274,7 +277,8 @@ def _decrypt_with_factors(n, e, c, p, q, method):
     m = crt_decrypt(c, p, q, d)
     return [Solution(method, _int_to_text(m),
                      f"n terfaktor, dekripsi CRT", 10,
-                     pow(m, e, n) == c, "pow(m,e,n)==c")]
+                     pow(m, e, n) == c, "pow(m,e,n)==c",
+                     proof="rsa-pow-check")]
 
 
 def classify_rsa_attack(n, e):
@@ -326,7 +330,8 @@ def solve_rsa_advanced(n, e, c, timeout=5.0):
             m = pow(c, d, n)
             sols.append(Solution("rsa wiener", _int_to_text(m),
                                  "d kecil via pecahan berlanjut e/n", 10,
-                                 pow(m, e, n) == c, "pow(m,e,n)==c"))
+                                 pow(m, e, n) == c, "pow(m,e,n)==c",
+                                 proof="rsa-pow-check"))
             if sols[-1].verified:
                 return sols
     elif not plan.get("wiener"):

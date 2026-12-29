@@ -32,9 +32,13 @@ def analyze_file(path):
     answer = f"{kind}, {len(data)} bytes, {len(found)} strings"
     if flags:
         answer += "; flag-like: " + "; ".join(flags[:3])
-    return [Solution("forensics identify+strings", answer,
-                     "magic bytes + strings tercetak", 5, bool(flags),
-                     "flag pattern" if flags else "")]
+    sol = Solution("forensics identify+strings", answer,
+                   "magic bytes + strings tercetak", 5)
+    if flags:
+        # String persis ada di bytes file: bukti keberadaan, bukan pola.
+        sol.mark_verified("exact-bytes-in-file",
+                          "string flag persis ditemukan di bytes file")
+    return [sol]
 
 
 def elf_arch(data):

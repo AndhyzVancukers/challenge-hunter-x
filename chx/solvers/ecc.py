@@ -115,7 +115,7 @@ def solve_ecdlp(a, b, p, G, Q, order_bound=10**10):
     if curve.is_singular():
         return [Solution("ecc singular", "kurva singular",
                          "4a^3+27b^2 = 0 mod p; ECDLP merosot ke grup aditif",
-                         5, True, "diskriminan 0")]
+                         5, True, "diskriminan 0", proof="discriminant-check")]
     if not (curve.on_curve(G) and curve.on_curve(Q)):
         return [Solution("ecc", "titik tidak di kurva",
                          "G atau Q tidak memenuhi persamaan kurva", 0)]
@@ -124,4 +124,5 @@ def solve_ecdlp(a, b, p, G, Q, order_bound=10**10):
         return [Solution("ecc bsgs", "tidak ditemukan",
                          f"k di luar batas {order_bound} atau tidak ada", 0)]
     return [Solution("ecc bsgs", str(k), "baby-step giant-step ECDLP",
-                     10, curve.mul(k, G) == Q, "k*G == Q")]
+                     10, curve.mul(k, G) == Q, "k*G == Q",
+                     proof="ecc-point-check")]

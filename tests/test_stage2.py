@@ -81,15 +81,15 @@ class TestDebugger(unittest.TestCase):
 class TestProgramming(unittest.TestCase):
     def test_sequence_arithmetic(self):
         sols = programming.solve_sequence([2, 5, 8, 11])
-        self.assertTrue(any(s.answer == "14" and s.verified for s in sols))
+        self.assertTrue(any(s.answer == "14" and not s.verified for s in sols))
 
     def test_sequence_geometric(self):
         sols = programming.solve_sequence([3, 6, 12, 24])
-        self.assertTrue(any(s.answer == "48" and s.verified for s in sols))
+        self.assertTrue(any(s.answer == "48" and not s.verified for s in sols))
 
     def test_sequence_fibonacci(self):
         sols = programming.solve_sequence([1, 1, 2, 3, 5, 8])
-        self.assertTrue(any(s.answer == "13" and s.verified for s in sols))
+        self.assertTrue(any(s.answer == "13" and not s.verified for s in sols))
 
     def test_brute_force_pin(self):
         sols = programming.brute_force_pin(lambda c: c == "0420", length=4)

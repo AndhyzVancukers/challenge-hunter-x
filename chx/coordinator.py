@@ -3,6 +3,7 @@ import re
 from .classifier import classify
 from .models import Challenge, Result
 from .solvers import cipher, crypto, math_solver
+from .verification import audit_result
 
 
 def _parse_rsa(text):
@@ -26,27 +27,28 @@ def solve(text, store=None):
         sols += cipher.solve_xor_single(text)
     elif cat == "base":
         sols += cipher.solve_recursive(text)
+        for sol in list(sols[:2]):
+            if sum(c.isalpha() for c in sol.answer) >= 100:
+                sols += cipher.solve_vigenere_crack(sol.answer)
     elif cat == "quadratic":
         m = re.search(r"([-\d.]+)x\^2\s*([+-][\d.]+)x\s*([+-][\d.]+)", text)
         if m:
-            sols += math_solver.solve_quadratic(*[float(g) for g in m.groups()])
+            sols += math_solver.solve_quadratic(
+                *[float(g) for g in m.groups()])
     elif cat == "linear":
         m = re.search(r"([-\d.]+)x\s*([+-][\d.]+)", text)
         if m:
-            sols += math_solver.solve_linear(float(m.group(1)), float(m.group(2)))
+            sols += math_solver.solve_linear(float(m.group(1)),
+                                             float(m.group(2)))
     else:
         sols += cipher.solve_recursive(text)
         if sum(c.isalpha() for c in text) >= 30:
             sols += cipher.solve_vigenere_crack(text)
         sols += cipher.solve_substitution_hint(text)
 
-    # Verification: flag pattern or solver-side proof marks verified.
-    for s in sols:
-        if re.search(r"(flag|ctf)\{[^}]+\}", s.answer, re.I):
-            s.verified = True
-            s.evidence = s.evidence or "flag pattern"
-
-    result = Result(challenge, sorted(sols, key=lambda s: s.score, reverse=True))
+    # Verification Engine V4: pola flag BUKAN bukti. Verified hanya
+    # ditopang proof independen; klaim tanpa proof diturunkan.
+    result = audit_result(Result(challenge, sols))
     if store and result.best:
         store.save(challenge, result.best)
     return result
