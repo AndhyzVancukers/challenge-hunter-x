@@ -1,5 +1,7 @@
 # CHALLENGE HUNTER X
 
+[![CI](https://github.com/AndhyzVancukers/challenge-hunter-x/actions/workflows/ci.yml/badge.svg)](https://github.com/AndhyzVancukers/challenge-hunter-x/actions/workflows/ci.yml)
+
 AI agent spesialis pemecahan tantangan kode rahasia, kriptografi, programming, algoritma, matematika, dan CTF. Gratis, hemat komputasi, tanpa API berbayar. Inti Python stdlib saja, kompatibel Termux Android ARM64.
 
 ## Jalan
