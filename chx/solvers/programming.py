@@ -168,6 +168,76 @@ def solve_sequence(seq):
                     f"prima mulai {primes[start]} + aritmetika beda {d[0]}",
                     7, False, "cocok untuk semua suku"))
                 break
+    # Pangkat + offset: a(n) = (offset+n)^p + c, p=2,3.
+    if len(seq) >= 4 and all(isinstance(x, int) for x in seq):
+        for power in (2, 3):
+            done = False
+            for offset in range(0, 10):
+                base = [(offset + i + 1) ** power
+                        for i in range(len(seq))]
+                diffs_p = [s - b for s, b in zip(seq, base)]
+                if len(set(diffs_p)) == 1:
+                    nxt = (offset + len(seq) + 1) ** power + diffs_p[0]
+                    sols.append(Solution(
+                        f"sequence power {power}",
+                        str(nxt),
+                        f"(n+{offset + 1})^{power} + {diffs_p[0]}",
+                        8, False, "cocok untuk semua suku"))
+                    done = True
+                    break
+            if done:
+                continue
+    # Eksponensial + linear: a(n) = r^(n+offset) + c*n + d (campuran).
+    if len(seq) >= 5 and all(isinstance(x, int) for x in seq):
+        for r in (2, 3, 4, 5, 10):
+          for coeff in (1, 2, 3, 4, 5):
+            for offset in range(0, 4):
+                rest = [s - coeff * r ** (offset + i)
+                        for i, s in enumerate(seq)]
+                d = [b - a for a, b in zip(rest, rest[1:])]
+                if d and len(set(d)) == 1:
+                    nxt = coeff * r ** (offset + len(seq)) + rest[-1] + d[0]
+                    sols.append(Solution(
+                        "sequence exponential+linear", str(nxt),
+                        f"{coeff}*{r}^(n+{offset}) + aritmetika beda {d[0]}",
+                        7, False, "cocok untuk semua suku"))
+                    break
+            else:
+                continue
+            break
+    # Rekurensi linear orde-3 umum: a(n)=p*a(n-1)+q*a(n-2)+r*a(n-3),
+    # koefisien rasional kecil, validasi semua suku (bukan Tribonacci
+    # saja). Selesaikan dari 3 persamaan pertama via eliminasi Fraction.
+    if len(seq) >= 7 and all(isinstance(x, int) for x in seq):
+        rows = [[Fraction(seq[i - 1]), Fraction(seq[i - 2]),
+                 Fraction(seq[i - 3]), Fraction(seq[i])]
+                for i in (3, 4, 5)]
+        ok = True
+        for col in range(3):
+            pivot = next((r for r in range(col, 3)
+                          if rows[r][col] != 0), None)
+            if pivot is None:
+                ok = False
+                break
+            rows[col], rows[pivot] = rows[pivot], rows[col]
+            div = rows[col][col]
+            rows[col] = [v / div for v in rows[col]]
+            for r in range(3):
+                if r != col and rows[r][col] != 0:
+                    factor = rows[r][col]
+                    rows[r] = [a - factor * b
+                               for a, b in zip(rows[r], rows[col])]
+        if ok:
+            p, q, r3 = rows[0][3], rows[1][3], rows[2][3]
+            if all(seq[i] == p * seq[i - 1] + q * seq[i - 2]
+                   + r3 * seq[i - 3] for i in range(3, len(seq))) \
+                    and not (p == 1 and q == 1 and r3 == 1):
+                nxt = p * seq[-1] + q * seq[-2] + r3 * seq[-3]
+                nxt = int(nxt) if nxt.denominator == 1 else float(nxt)
+                sols.append(Solution(
+                    "sequence linear recurrence order 3", str(nxt),
+                    f"a(n) = {p}*a(n-1) + {q}*a(n-2) + {r3}*a(n-3)",
+                    7, False, "rekurensi orde-3 cocok untuk semua suku"))
     # Kandidat berperingkat; pola sederhana didahulukan, ambiguitas
     # dinyatakan: lebih dari satu pola cocok bukan jawaban pasti tunggal.
     sols.sort(key=lambda s: s.score, reverse=True)

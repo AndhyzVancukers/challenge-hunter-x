@@ -21,6 +21,7 @@ PROOF_TYPES = (
     "assert-rerun",            # kode dijalankan ulang dan assert lolos
     "exact-bytes-in-file",     # string persis ada di bytes file
     "discriminant-check",      # fakta matematika tercek langsung
+    "structural-checksum",     # CRC32 struktur file sah (PNG/ZIP, proof.py)
 )
 
 

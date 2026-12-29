@@ -1,9 +1,11 @@
 import base64
 import binascii
 import re
+import time
 from collections import Counter
 
 from ..models import Solution
+from ..proof import structural_proof, validate_json
 
 # Rough English letter frequencies for scoring candidate plaintexts.
 _FREQ = {
@@ -109,6 +111,16 @@ def solve_xor_single(data):
     sols = []
     for key in range(256):
         plain = bytes(b ^ key for b in data)
+        proof, detail = structural_proof(plain)
+        if proof:
+            # CRC struktur sah: bukti independen, bukan skor teks.
+            sol = Solution(f"xor single-byte key {key:#04x}",
+                           plain[:64].hex() + "...",
+                           "XOR satu byte, struktur file tervalidasi",
+                           60.0)
+            sol.mark_verified(proof, detail)
+            sols.append(sol)
+            continue
         try:
             text = plain.decode("utf-8")
         except UnicodeDecodeError:
@@ -304,6 +316,9 @@ def _transforms(text):
             "unicode_escape", "ignore")
         if decoded != stripped and _printable_ratio(decoded) >= 0.95:
             out.append(("unicode-decode", decoded))
+    # Reverse (deterministik)
+    if len(stripped) >= 8:
+        out.append(("reverse", stripped[::-1]))
     # Atbash & ROT13 & Caesar (hanya bila cukup huruf)
     letters = sum(c.isalpha() for c in stripped)
     if letters >= 4:
@@ -341,7 +356,7 @@ def solve_recursive(text, max_depth=5, beam_width=32, top=5):
                 score = ngram_score(decoded) - 2.5 * len(new_trace)
                 if name in ("base64", "base32", "hex", "binary", "morse",
                             "url-decode", "unicode-decode", "atbash",
-                            "rot13"):
+                            "rot13", "reverse"):
                     score += 2.0
                 candidates.append((score, decoded, new_trace))
         if not candidates:
@@ -372,7 +387,7 @@ def solve_recursive(text, max_depth=5, beam_width=32, top=5):
         deterministic = all(
             step in ("base64", "base32", "hex", "binary",
                      "morse", "url-decode", "unicode-decode",
-                     "atbash", "rot13")
+                     "atbash", "rot13", "reverse")
             for step in trace)
         sol = Solution(
             "recursive decode: " + " -> ".join(trace), decoded,
@@ -403,10 +418,11 @@ def _index_of_coincidence(letters):
 
 
 def _kasiski_key_lengths(letters, max_len=24):
-    """Jarak pengulangan trigram -> faktor persekutuan sebagai petunjuk."""
+    """Jarak pengulangan trigram+4-gram -> faktor persekutuan."""
     positions = {}
-    for i in range(len(letters) - 2):
-        positions.setdefault(letters[i:i + 3], []).append(i)
+    for n in (3, 4):
+        for i in range(len(letters) - n + 1):
+            positions.setdefault(letters[i:i + n], []).append(i)
     votes = Counter()
     for places in positions.values():
         for a, b in zip(places, places[1:]):
@@ -446,15 +462,26 @@ def vigenere_key_length_candidates(text, max_len=24):
     return sorted(scored, reverse=True)
 
 
-def solve_vigenere_crack(text, max_key_len=24, top=5):
-    """Pecahkan Vigenere tanpa kunci; kandidat berperingkat n-gram."""
+def solve_vigenere_crack(text, max_key_len=24, top=5, deadline_s=15.0):
+    """Pecahkan Vigenere tanpa kunci; kandidat berperingkat n-gram.
+
+    Batas waktu dinding eksplisit (default 25 detik) agar aman di
+    Termux: panjang kunci yang belum dicoba saat deadline lewat
+    dilewati, kandidat yang sudah ada tetap dikembalikan jujur."""
     letters_only = [c for c in text if c.isalpha()]
     if len(letters_only) < 30:
         return []
+    start = time.monotonic()
     sols = []
     tried_lengths = [length for _s, length, _ic in
                      vigenere_key_length_candidates(text, max_key_len)[:7]]
-    for length in sorted(set(tried_lengths + list(range(1, 9)))):
+    # Panjang paling menjanjikan (IC/Kasiski) dicoba dulu agar deadline
+    # tidak memakan kandidat terbaik; sisanya menyusul menaik.
+    ordered = tried_lengths + [n for n in range(1, 9)
+                               if n not in tried_lengths]
+    for length in ordered:
+        if sols and time.monotonic() - start > deadline_s:
+            break
         letters = [c.lower() for c in text if c.isalpha()]
         # Mulai dari shift chi-squared terbaik per kolom, lalu hill-climb:
         # coba semua shift satu kolom, pertahankan yang menaikkan skor
@@ -629,34 +656,87 @@ def solve_xor_repeating(data, max_key_len=32, top=5):
             plain_bytes = bytes(b ^ combo[i % length]
                                 for i, b in enumerate(data))
             kind, kind_score = classify_plain_bytes(plain_bytes)
+            # Bukti struktur/checksum mengalahkan skor teks: CRC sah
+            # tidak bisa dihasilkan kunci salah secara praktis.
+            proof, detail = structural_proof(plain_bytes)
+            if proof:
+                kind_score += 80.0
+            elif plain_bytes[:4] in (b"\x89PNG", b"PK\x03\x04"):
+                # Magic cocok tetapi CRC/struktur gagal: kunci salah
+                # yang dipaksa seed header, bukan plaintext biner sah.
+                kind_score -= 40.0
+            else:
+                ok_json, _d, _p = validate_json(plain_bytes)
+                if ok_json:
+                    kind_score += 30.0  # format saja: skor, bukan bukti
+                elif plain_bytes[:1] in b"{[":
+                    # Skor parsial JSON agar hill-climb punya gradien
+                    # menuju parse penuh (tetap bukan bukti).
+                    printable = sum(32 <= b < 127 for b in plain_bytes)
+                    structural = sum(b in b'{}[]":,0123456789'
+                                       for b in plain_bytes)
+                    weird = sum(b in b"~`^\\|<>@#$%&*+=;'"
+                                for b in plain_bytes)
+                    if printable / len(plain_bytes) >= 0.98:
+                        kind_score += (8.0 * structural / len(plain_bytes)
+                                       - 25.0 * weird / len(plain_bytes))
             flag = re.search(rb"(flag|ctf)\{[^}]+\}", plain_bytes, re.I)
             if flag and (kind == "binary"
                          or len(flag.group(0)) >= 0.8 * len(plain_bytes)):
-                plain = flag.group(0).decode()
+                plain = flag.group(0).decode("utf-8", "ignore")
             elif kind in ("text", "structured"):
                 plain = plain_bytes.decode("utf-8", "ignore")
             else:
                 plain = plain_bytes[:64].hex() + "..."
             return (kind_score - 0.9 * length * min(1.0, 300 / len(data)),
                     bytes(combo),
-                    plain, kind)
+                    plain, kind, proof, detail)
 
         combo = [cand[0] for cand in cand_per_col]
         best = evaluate(combo)
-        # Seed known-plaintext: flag CTF lazim berawalan flag{/ctf{.
-        # Ini pencarian, hasilnya tetap unverified.
-        for prefix in (b"flag{", b"ctf{"):
-            if len(prefix) <= len(data) <= 200:
+        # Seed known-plaintext: flag CTF dan header file lazim.
+        # Pencarian; verified hanya bila CRC struktur sah (proof.py).
+        for prefix in (b"flag{", b"ctf{", b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR",
+                       b"PK\x03\x04\x14\x00\x00\x00\x08\x00",
+                       b"PK\x03\x04\x14\x00\x00\x00\x00\x00",
+                       b"PK\x03\x04\x0a\x00\x00\x00\x00\x00",
+                       b'{"', b"[{"):
+            if len(prefix) <= len(data) and (
+                    prefix[:1] in b"fc" and len(data) > 200):
+                continue
+            if len(prefix) <= len(data):
                 seeded = combo.copy()
                 for i, pb in enumerate(prefix):
                     seeded[i % length] = data[i] ^ pb
                 cand = evaluate(seeded)
                 if cand and (best is None or cand[0] > best[0]):
                     best, combo = cand, seeded
+        # Seed flag{ pada offset tak diketahui (CTF lazim): turunkan
+        # byte kunci kolom yang tertutup, nilai plaintext penuh.
+        if len(data) <= 256:
+            for offset in range(len(data) - 4):
+                seeded = combo.copy()
+                for i, pb in enumerate(b"flag{"):
+                    seeded[(offset + i) % length] = data[offset + i] ^ pb
+                cand = evaluate(seeded)
+                if cand and cand[0] > best[0]:
+                    best, combo = cand, seeded
+        if best[4]:
+            score, key, plain, kind, proof, detail = best
+            sol = Solution(f"xor repeating key={key!r}", plain,
+                           "seed header + validasi struktur/checksum",
+                           score, False, "", status="solved-unverified")
+            sol.mark_verified(proof, detail)
+            sols.append(sol)
+            continue
+        # Data pendek: hill-climb semua 256 byte per kolom agar
+        # plaintext terstruktur (JSON) tidak bergantung kandidat kolom.
+        climb_keys = [range(256) if len(data) <= 512 and length <= 16
+                      else cand_per_col[i] for i in range(length)]
         for _pass in range(3):
             improved = False
             for i in range(length):
-                for key in cand_per_col[i]:
+                for key in climb_keys[i]:
                     if key == combo[i]:
                         continue
                     trial = combo.copy()
@@ -667,15 +747,18 @@ def solve_xor_repeating(data, max_key_len=32, top=5):
             if not improved:
                 break
         if best:
-            score, key, plain, kind = best
-            sols.append(Solution(
+            score, key, plain, kind, proof, detail = best
+            sol = Solution(
                 f"xor repeating key={key!r}", plain,
                 f"panjang kunci {length} via normalized Hamming, "
-                f"kunci dari skor kolom, plaintext jenis {kind} "
-                "(binary-aware scoring)",
+                f"kunci dari skor kolom/seed header, plaintext jenis "
+                f"{kind} (binary-aware scoring)",
                 score, False,
                 "kunci hasil pencarian; round-trip bukan bukti",
-                status="solved-unverified"))
+                status="solved-unverified")
+            if proof:
+                sol.mark_verified(proof, detail)
+            sols.append(sol)
     sols.sort(key=lambda s: s.score, reverse=True)
     out, used = [], set()
     for s in sols:

@@ -31,10 +31,12 @@ def solve(text, store=None):
             if sum(c.isalpha() for c in sol.answer) >= 100:
                 sols += cipher.solve_vigenere_crack(sol.answer)
     elif cat == "quadratic":
-        m = re.search(r"([-\d.]+)x\^2\s*([+-][\d.]+)x\s*([+-][\d.]+)", text)
+        m = re.search(r"([-\d.]*\d)?x\^2\s*([+-][\d.]+)x\s*([+-][\d.]+)", text)
         if m:
+            a = float(m.group(1)) if m.group(1) not in (None, "", "-") else (
+                -1.0 if m.group(1) == "-" else 1.0)
             sols += math_solver.solve_quadratic(
-                *[float(g) for g in m.groups()])
+                a, float(m.group(2)), float(m.group(3)))
     elif cat == "linear":
         m = re.search(r"([-\d.]+)x\s*([+-][\d.]+)", text)
         if m:
